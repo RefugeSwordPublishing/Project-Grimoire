@@ -1,6 +1,6 @@
 ---
 type: implementation-status
-updated: 2026-10-09
+updated: 2026-12-11
 purpose: Single source of truth for WHAT IS ACTUALLY BUILT vs. design intent in the specs.
 audience: Claude (Chat or Code) starting a session. Read this FIRST, then the relevant spec.
 ---
@@ -11,6 +11,30 @@ The spec files in `docs/` describe **design intent**. This file records **what i
 implemented in code** where the two diverge. When they conflict, the code (and this file) win.
 Claude Code updates this file as features land; Claude Chat should read it before any design work
 so it builds on the current state rather than the original design.
+
+## Session 2026-12-11, UI readability + hub nav discoverability
+
+A UI-polish chain, all shipped (submodule + parent bumped each time):
+
+- **Font roles pass.** Alagard is now titles/headers only; Pixel Operator (CC0) drives all
+  functional/body text. Applied surgically through the re-runnable `ApplyFontRoles` tool, not a
+  destructive re-bake.
+- **Contrast pass.** Section headers brightened (`#406c91` -> `#8FB8DC`), guild inactive tabs
+  recolored to dark slate with light labels, dim talent/secondary text lifted for legibility.
+- **Dead nav refs removed.** The retired Processing/Crafting panel references that warned on every
+  `ShowPanel` are gone; both now route to the Gathering/Talents page.
+- **Hub nav discoverability (glow + floating labels).** Every tappable hub prop gets a subtle warm
+  pulse/glow plus a small floating world-space label naming its destination (Quests / Slaying /
+  Upgrades / Guild / Notices). New components: `HubPropAffordance` (runtime bob + glow pulse) and
+  the re-runnable editor tool `AddHubNavAffordances` (menu `Tools/Grimoire/Build/Hub/Add Nav
+  Affordances`; headless path edits prefabs via `LoadPrefabContents`/`SaveAsPrefabAsset`). Generated
+  glow sprite at `Assets/Art/UI/hub_prop_glow.png`. Applied to Env_Hub_00 (5 props) + Env_Hub_SoloCamp
+  (1 prop). The other prestige stages (Env_Hub_01..07) are still empty shells; re-run the tool on them
+  once they are dressed.
+- **Guild banner tap: verified working.** No new code needed; it was patched earlier (banner prop
+  wired to Guild nav + an input-blocking context-menu overlay fixed). GuildBannerDisplay = target
+  NavPanel, panel Guild, with a collider; member -> full guild menu, non-member -> create/join.
+  There is NO skill/level gate before guild unlock (never implemented).
 
 ## Session 2026-10-09, quest board polish (BUG-087)
 
