@@ -1,6 +1,6 @@
 ---
 type: implementation-status
-updated: 2026-12-11
+updated: 2026-12-20
 purpose: Single source of truth for WHAT IS ACTUALLY BUILT vs. design intent in the specs.
 audience: Claude (Chat or Code) starting a session. Read this FIRST, then the relevant spec.
 ---
@@ -11,6 +11,54 @@ The spec files in `docs/` describe **design intent**. This file records **what i
 implemented in code** where the two diverge. When they conflict, the code (and this file) win.
 Claude Code updates this file as features land; Claude Chat should read it before any design work
 so it builds on the current state rather than the original design.
+
+## Session 2026-12-20, guild buffs go live + per-zone music loop pass
+
+Code-only session (skinning is Dustin's PC pass). All committed + pushed (submodule + parent bumped each).
+
+**Guild buffs: now fully wired end to end (were flavor-only before).**
+- **Client effect layer** (`GuildBuffManager`, GameManager-registered): RLS-scoped SELECT on
+  `guild_active_buffs` (no guild id needed), 60s refresh, expiry-filtered locally; typed accessors
+  `GatherYieldMult / RareDropMult / CurrencyDropMult / LuckBonus / ExchangeTaxFree`, neutral when no buff.
+  Hooked into `IdleManager` (gather yield, rare drop) and `CombatManager` (drop-table mult, SM/GM amounts, LCK).
+- **Shop enabled.** `BuffShopEnabled = true`; the buy button calls **`activate_guild_buff`** (migration **077,
+  applied**): officer-gated SECURITY DEFINER RPC that deducts `guilds.bank_gold` and inserts/refreshes the
+  `guild_active_buffs` row. Client re-reads on success (no optimistic deduct) and refreshes GuildBuffManager.
+  Per-buff durations added (Prospector/Merchant/Bountiful/Hunter 24h, Lucky 12h).
+- **Merchant's Window server tax** (migration **078, applied**): helper `_guild_has_tax_free_buff(guild_id)`
+  injected into `purchase_store_listing` and `_exchange_sale_fee` so an active Merchant's Window zeroes the
+  guild Exchange tax. Buy orders were already 0%; the Guild Merchant is a separate marketplace, untouched.
+- **Buff-shop row template was never baked** (`_buffShopRowTemplate` was null; the shop was off from creation,
+  so flipping the flag would have thrown). Built `BuffRowTemplate` (sibling of BuffShop under UpgradesPanel
+  content, inactive): Name/Desc/Cost labels (Pixel Operator) + a dedicated Buy button reusing the panel's
+  claim-button sprite; `RefreshBuffShop` now uses `GetComponentInChildren<Button>` (non-officers see the list,
+  cannot buy) with a null-template guard. Skinned the row with the panel's `32x32-Tilesheet_46` card inset so
+  each buff reads as its own bordered card. Container already had VerticalLayoutGroup + ContentSizeFitter.
+- **All 4 guild-BOUNTY reward buffs now mapped** (first-pass magnitudes, tunable), one per existing channel:
+  `gatherers_boon` +15% gather yield, `dungeoneers_edge` +15% rare drop, `slayers_fervor` +20% SM/GM currency
+  drop, `champions_might` +10% LCK. No combat-damage channel was added. They key on the EXACT
+  `guild_bounties.reward_buff_name` string, so a bounty template must author that machine name verbatim (none do
+  yet). Same-channel stacking with a shop buff is additive, intended.
+- **Offline mirror: no-op by design.** `calculate-idle-rewards` grants only XP + a flat Slaying silver
+  (`items_gained: []`); there is no offline item yield/drop for the buff channels to multiply. Revisit only if
+  offline idle later grants real drops.
+- **Still open (Dustin):** a live-guild purchase test (needs a real guild + bank gold); authoring bounty
+  templates' `reward_buff_name` to the four machine names; balancing the first-pass magnitudes.
+
+**Per-zone / per-dungeon combat music + level-up chime (shipped earlier this session).** All 20 zone/dungeon
+beds re-looped in place with an ffmpeg acrossfade (seamless under AudioSource.loop; preserves the approved
+takes, unlike a regenerate). `AudioManager.SetCombatState` loads the active dungeon's bed (priority) or the
+zone's by slug, falling back to the default; a level-up chime plays via `LootToastUI`.
+
+**Confirmed already-built (verified, no change needed):** enemy attack cadence (`AssignEnemyAttackCadence` is
+idempotent and authored cadences on all EnemyData; re-run changed 0); party ally cards (all 3 slices built,
+baked, wired, committed; `AllyCardsUI` present in GameScene; migrations 060/061 applied). Both only await a
+live multi-account test.
+
+**Starter-chain onboarding gating.** Almanac section gated behind the `feature_almanac` unlock (established
+and legacy accounts mirrored, so unaffected). Keyed the 4 chain-granted talents that have a grant path
+(Foraging, Cookery, Felling, Timber Shaping); the 10 Tier 1/2 band talents stay unkeyed deliberately (their
+`Bounty` grant cadence is unwritten, so keying them would hide them permanently for new accounts).
 
 ## Session 2026-12-11, UI readability + hub nav discoverability
 
