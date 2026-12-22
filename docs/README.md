@@ -13,6 +13,7 @@ Raw base: `https://raw.githubusercontent.com/RefugeSwordPublishing/Project-Grimo
 
 ## Read-first
 - **implementation-status.md**, as-built truth (source of truth for what exists)
+- **as-built-game-reference.md**, the code-derived catalogue of content: the talent roster with every item each talent handles, all 29 unlock keys and what they gate, the quest engine's real capabilities and hard limits (one objective per quest, kills filter by faction not zone), the reveal-ladder order, and the zone id -> name -> tier table. Read this before any spec that names items, talents, quests, or unlocks, so design stops inventing content that is not in the code. Sections 2-3 are regenerated from a Unity bridge dump.
 
 ## Core design
 - game-design-doc.md, core philosophy, tech stack, art direction, combat perspective
