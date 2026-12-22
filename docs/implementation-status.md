@@ -1,6 +1,6 @@
 ---
 type: implementation-status
-updated: 2026-12-20
+updated: 2026-12-21
 purpose: Single source of truth for WHAT IS ACTUALLY BUILT vs. design intent in the specs.
 audience: Claude (Chat or Code) starting a session. Read this FIRST, then the relevant spec.
 ---
@@ -11,6 +11,50 @@ The spec files in `docs/` describe **design intent**. This file records **what i
 implemented in code** where the two diverge. When they conflict, the code (and this file) win.
 Claude Code updates this file as features land; Claude Chat should read it before any design work
 so it builds on the current state rather than the original design.
+
+## Session 2026-12-21, talent reveal bounty ladder built + idle SFX gap
+
+Code-only session. Not yet committed at time of writing; see the commit that lands with this entry.
+
+**Talent reveal bounty ladder (talent-reveal-bounty-ladder.md) BUILT.** The post-funnel talents and
+mid-game features now reveal one at a time through a chain of Quest Board bounties, each gated by the
+previous one's unlock key. This is what finally grants the keys that key-gated talents were waiting on,
+so the 12 talents are now keyed (keying them before a grant path existed would have locked them for new
+accounts). The chain is emergent, not a stored row sequence: a reveal Bounty is offered iff onboarding is
+complete, its prerequisite key is granted (or empty), and its own key is not yet granted, so exactly one
+is eligible at a time.
+
+- **Schema.** `QuestCadence` gained `Bounty` (appended, =2); `QuestDefinition` gained
+  `prerequisiteUnlockKey`. Two net-new unlock keys added to `UnlockKeys` (now 29): `talent_artificing`,
+  `talent_inscription`.
+- **QuestManager reveal engine.** `_reveal` pool loaded from `Resources/RevealBounties`; `EnsureRevealBounties`
+  (reentrancy-guarded) adds eligible offers and retires granted/ineligible ones, re-run on every
+  `UnlockGate.OnUnlocked`. Bounty cadence is exempt from accept caps. An Unlock reward is now **server-persisted**
+  via `rpc/grant_unlock` (`PersistUnlock`), mirroring StoryChainManager, so a reveal does not reappear after a
+  server reload; accepted/in-progress bounties survive reload via `MergeSavedRevealBounties` (PlayerPrefs).
+  `RevealGiverForKey(key)` returns the active reveal's giver for the Talents page.
+- **16 bounties** authored by `Tools > Grimoire > Content > Create Reveal Bounties` (non-destructive upsert into
+  `Assets/Resources/RevealBounties/`). Order + bindings per appendix A.3 (several of Chat's asks named items or
+  mechanics the engine lacks; substitutions documented there). Guild reveal moved to the first Tier-2 slot per
+  Dustin.
+- **Quest Board.** A `REVEALS` section at the top of the Daily tab shows the one eligible reveal (offer -> Accept,
+  accepted -> turn-in / claim), reusing the baked offer/active-card templates (no re-bake). `FillRewardText` now
+  renders an Unlock reward as "Unlocks <Name>".
+- **Talents page.** A locked talent whose reveal is the active step now captions "ASK <GIVER>" instead of
+  "LOCKED" (CategoryTalentPanelUI), so the tile and the board are one puzzle.
+- **12 talents keyed:** Trapping, Tanning, Dredging, Tailoring, Gleaning, Delving, Smelting, Runesmithing,
+  Alchemy, Slaying, Artificing, Inscription. (Foraging/Cookery/Felling/Timber Shaping were already keyed by the
+  starter chain; Marksmanship stays unkeyed, retired.)
+- **Migrations 074 (amended) + 079 (new), HELD.** 079 backfills `talent_artificing` + `talent_inscription` to
+  `onboarding_complete` accounts so established players do not see them relock; both stay unapplied until Dustin
+  gives the go (new accounts get them through the ladder).
+- **Verification:** all compile-clean (bridge), 16 assets verified on disk with the correct prereq chain.
+  End-to-end funnel -> reveal -> accept -> complete -> next-reveal flow is Dustin's device play-test (dev-console
+  `reset` iterates quickly).
+
+**Idle skill SFX timing.** The per-action idle sound loop was a fixed 0.45s start-to-start period (clips stacked);
+changed to a true end-to-start **gap** of 1.2s (`AudioManager.IdleLoopGap`, timer = clip.length + gap). Folded
+into this push per Dustin.
 
 ## Session 2026-12-20, guild buffs go live + per-zone music loop pass
 

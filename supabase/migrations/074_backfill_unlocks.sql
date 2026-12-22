@@ -14,7 +14,7 @@ with all_keys as (
     'talent_felling','talent_timber_shaping','talent_foraging','talent_cookery',
     'talent_trapping','talent_tanning','talent_dredging','talent_tailoring',
     'talent_gleaning','talent_delving','talent_smelting','talent_runesmithing',
-    'talent_alchemy','talent_slaying','talent_assembly',
+    'talent_alchemy','talent_slaying','talent_assembly','talent_artificing','talent_inscription',
     'feature_combat','feature_dungeons','feature_grimoire_choice','feature_almanac',
     'feature_bestiary','feature_quest_board','feature_exchange','feature_merchant',
     'feature_guild','feature_expeditions','feature_ascension','feature_chat'
