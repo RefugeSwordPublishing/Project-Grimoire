@@ -32,7 +32,7 @@ update public.players p
 update public.players p
    set unlocks = case
          when p.unlocks @> array['feature_guild'] then p.unlocks
-         else p.unlocks || 'feature_guild'
+         else p.unlocks || array['feature_guild']
        end
  where exists (
    select 1 from public.guild_members gm where gm.player_id = p.id
@@ -43,6 +43,6 @@ update public.players p
 update public.players p
    set unlocks = case
          when p.unlocks @> array['feature_exchange'] then p.unlocks
-         else p.unlocks || 'feature_exchange'
+         else p.unlocks || array['feature_exchange']
        end
  where p.exchange_unlocked = true;
