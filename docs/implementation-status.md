@@ -1,6 +1,6 @@
 ---
 type: implementation-status
-updated: 2026-12-21
+updated: 2026-12-22
 purpose: Single source of truth for WHAT IS ACTUALLY BUILT vs. design intent in the specs.
 audience: Claude (Chat or Code) starting a session. Read this FIRST, then the relevant spec.
 ---
@@ -11,6 +11,29 @@ The spec files in `docs/` describe **design intent**. This file records **what i
 implemented in code** where the two diverge. When they conflict, the code (and this file) win.
 Claude Code updates this file as features land; Claude Chat should read it before any design work
 so it builds on the current state rather than the original design.
+
+## Session 2026-12-22, unlock backfill applied + two stale tasks closed
+
+**Migrations 074 + 079 applied** to the Grimoire project (`mvyxponuacmicqlriwqq`) via the Management API,
+unblocking the reveal ladder for established accounts. 074 needed a one-line fix first: `text[] || 'literal'`
+throws Postgres 22P02 (malformed array literal), so the `feature_guild` / `feature_exchange` appends now use
+`|| array['...']`. Verified against live data: of 3 players, the 1 `onboarding_complete` account gained
+`talent_artificing` + `talent_inscription`, and all 3 (guild members) carry `feature_guild`. 079 is a no-op
+after 074 and is kept for ordering safety.
+
+**Shields "not buildable" (TaskBoard) was already fixed; verified end-to-end.** No code change. Live-data dump
+confirmed all five shield recipes are on Runesmithing (`Craft Bronze/Iron/Steel/Mithril/Void Shield`, levels
+1/21/42/65/88) and the shield items are registered as `EquipmentSlot.OffHand`. The craft UI surfaces them:
+`CategoryTalentPanelUI.ActivityCategory` maps `OffHand -> "Armor"` (committed 2026-09-11, `b0c8fa7`), so all five
+group under the Armor header (grouping simulation confirmed). Equip path is whole: `EquipmentManager` has the
+OffHand gear slot with handedness rules (shield needs a one-handed weapon; a two-hander stows it), `Recompute`
+sets block chance / reduction / token armour from `ShieldStats`, and `CombatManager.ResolveEnemyAttack` rolls the
+block via `PlayerData.GetBlockChance/GetBlockReduction`. Only device confirmation on a current build remains.
+
+**Wayfarer's Exchange "Price Range by Rarity" (TaskBoard) was already remapped; verified.** No change. The table
+in `wayferers-exchange-and-grimoire-system.md` is "Price Range by Quality" on the 6-name ladder
+(Crude..Legendary) since 2026-09-15 (`31169f9`). Corrected the stale "STILL NEEDS a design call" note in the
+terminology section below.
 
 ## Session 2026-12-21, talent reveal bounty ladder built + idle SFX gap
 
@@ -45,9 +68,9 @@ is eligible at a time.
 - **12 talents keyed:** Trapping, Tanning, Dredging, Tailoring, Gleaning, Delving, Smelting, Runesmithing,
   Alchemy, Slaying, Artificing, Inscription. (Foraging/Cookery/Felling/Timber Shaping were already keyed by the
   starter chain; Marksmanship stays unkeyed, retired.)
-- **Migrations 074 (amended) + 079 (new), HELD.** 079 backfills `talent_artificing` + `talent_inscription` to
-  `onboarding_complete` accounts so established players do not see them relock; both stay unapplied until Dustin
-  gives the go (new accounts get them through the ladder).
+- **Migrations 074 (amended) + 079 (new), APPLIED 2026-12-22** (see that session below). 079 backfills
+  `talent_artificing` + `talent_inscription` to `onboarding_complete` accounts so established players do not see
+  them relock; new accounts get them through the ladder.
 - **Verification:** all compile-clean (bridge), 16 assets verified on disk with the correct prereq chain.
   End-to-end funnel -> reveal -> accept -> complete -> next-reveal flow is Dustin's device play-test (dev-console
   `reset` iterates quickly).
@@ -1901,10 +1924,10 @@ Code had two parallel enums and used "tier" for what is actually quality. Now:
 - Quality/tier terminology pass done 2026-08-21: "quality tier" corrected to "quality" across the
   specs (23 fixes in 12 docs; meta-references in README/equipment-tier-design and the session logs
   left as-is), plus standalone old-rarity "Epic" corrected to "Masterwork" in talent-spec and the
-  deferred notes. STILL NEEDS a design call: the wayferers-exchange "Price Range by Rarity" table
-  still lists the old 5-name ladder (Common/Uncommon/Rare/Epic/Legendary) against price bands;
-  remapping it to the 6-name quality ladder (Crude..Legendary) is a pricing decision, not mechanical.
-  CLAUDE.md carries the authoritative definition.
+  deferred notes. RESOLVED 2026-09-15 (commit 31169f9): the wayferers-exchange price table was
+  remapped off the old 5-name ladder to the 6-name quality ladder as "Price Range by Quality"
+  (Crude 10-500 SM, Rough, Refined, Pristine, Masterwork, Legendary 5M-50M SM), in
+  wayferers-exchange-and-grimoire-system.md. CLAUDE.md carries the authoritative definition.
 
 ### Combat HUD
 Subclass-aware resource bar (mana for Arcanist casters, stamina for Vanguard, hidden for Warden and
