@@ -1,6 +1,6 @@
 ---
 type: implementation-status
-updated: 2026-12-22
+updated: 2026-12-26
 purpose: Single source of truth for WHAT IS ACTUALLY BUILT vs. design intent in the specs.
 audience: Claude (Chat or Code) starting a session. Read this FIRST, then the relevant spec.
 ---
@@ -11,6 +11,31 @@ The spec files in `docs/` describe **design intent**. This file records **what i
 implemented in code** where the two diverge. When they conflict, the code (and this file) win.
 Claude Code updates this file as features land; Claude Chat should read it before any design work
 so it builds on the current state rather than the original design.
+
+## Session 2026-12-26, quest-board givers get a face and a voice
+
+Playtest note: the board felt "mechanical and impersonal." The writing was fine (per-giver flavor was
+already there), but the board stripped each quest to a grey name + one description line with no face and
+no reaction at accept or hand-in, where the starter chain gives Garrick offer/hand-in beats. Fixed by
+wiring the existing 14 NPC portrait busts into the board and adding a per-giver accept line and hand-in
+line, so accepting and turning in a board quest reads as talking to that person.
+
+- **Data model.** `QuestDefinition` gained `giverAcceptLine` + `giverTurnInLine` (TextArea, empty = silent),
+  appended after `displayDescription`; a per-quest override is supported but not authored in v1.
+- **Content (`CreateQuests.cs`, re-run).** Static `GiverLines` table (14 givers, voice-matched) fills the two
+  fields in `Author()`; every quest in the 55 daily + 30 weekly pool now carries its giver's two lines.
+- **UI (`QuestBoardUI`).** Serialized `_giverPortraits` giver->Sprite map. Expanded offer card shows the giver
+  bust and, on Accept, toasts the accept line via `LootToastUI`. The turn-in modal leads with the bust + the
+  hand-in line above the goods/reward breakdown. Runtime fallback builds the `Portrait`/`GiverLine` children if
+  absent, so it works before the additive tool is run.
+- **Additive tool.** `Tools > Grimoire > Fix > Add NPC Portraits To Quest Board` (idempotent, mirrors the
+  CompleteStamp pattern) inserts `Portrait` into the offer-card template + `Portrait`/`GiverLine` into the
+  turn-in modal, then scans `Assets/Sprites/Characters/NPCs/` and writes the 14-entry map. **Does NOT re-bake
+  the board.**
+- **Verification.** Compile-clean (bridge); Create Quests re-authored all 85 with lines; portrait tool wired
+  14/14; scene saved. Default bust placement (offer 72px top-right overlay, modal 120px centered) and the feel
+  on-device are Dustin's editor skin pass + play-test. Per-quest unique lines (~170) and starter-chain portraits
+  deferred.
 
 ## Session 2026-12-22, unlock backfill applied + two stale tasks closed
 
